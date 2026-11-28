@@ -1,4 +1,6 @@
-import { Play, Radio, Users, Headphones } from "lucide-react";
+import { Play, Radio, Users, Headphones, MessageCircle } from "lucide-react";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { useAudio } from "@/contexts/AudioContext";
 import { motion } from "framer-motion";
@@ -7,6 +9,19 @@ import radioLogo from "@/assets/radio-logo.png";
 
 export default function Index() {
   const { isPlaying, isLive, playLive, togglePlay } = useAudio();
+  const [whatsapp, setWhatsapp] = useState<string | null>(null);
+
+  // Numero WhatsApp du studio (dedicaces), configurable dans radio_config
+  useEffect(() => {
+    supabase
+      .from("radio_config")
+      .select("value")
+      .eq("key", "whatsapp_number")
+      .single()
+      .then(({ data }) => {
+        if (data?.value) setWhatsapp(data.value);
+      });
+  }, []);
 
   return (
     <div className="relative">
@@ -68,6 +83,20 @@ export default function Index() {
                   Replay
                 </Button>
               </Link>
+              {whatsapp && (
+                <a
+                  href={`https://wa.me/${whatsapp.replace(/[^0-9]/g, "")}`}
+                  target="_blank"
+                  rel="noreferrer">
+                  <Button
+                    size="lg"
+                    variant="outline"
+                    className="gap-3 text-lg px-8 py-6 rounded-full w-full">
+                    <MessageCircle className="h-5 w-5" />
+                    Dedicaces WhatsApp
+                  </Button>
+                </a>
+              )}
             </div>
           </motion.div>
         </div>
