@@ -61,6 +61,13 @@ jobs:
           npx cap add android || true
           npx cap sync android
 
+      - name: Ensure Android 14+ media permissions in manifest
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          for P in FOREGROUND_SERVICE_MEDIA_PLAYBACK WAKE_LOCK; do
+            grep -q "android.permission.$P" "$M" || sed -i "s#<application#<uses-permission android:name=\"android.permission.$P\" />\n    <application#" "$M"
+          done
+
       - name: Prepare upload keystore
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
@@ -126,3 +133,13 @@ jobs:
           name: radio-belekan-apk
           path: android/app/build/outputs/apk/release/radio-belekan.apk
           retention-days: 30
+
+      - name: Publish to Play Console (test interne)
+        if: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.radio.belekan
+          releaseFiles: android/app/build/outputs/bundle/release/app-release.aab
+          track: internal
+          releaseStatus: draft
