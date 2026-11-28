@@ -167,7 +167,10 @@ jobs:
 
 
       - name: Publish to Play Console (test interne)
-        if: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
+        # secrets n'est pas autorise dans un if: le passage par env est le pattern valide
+        if: env.HAS_PLAY_JSON == 'true'
+        env:
+          HAS_PLAY_JSON: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
         uses: r0adkll/upload-google-play@v1
         with:
           serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
