@@ -63,10 +63,25 @@ jobs:
 
       - name: Ensure Android 14+ media permissions in manifest
         run: |
-          M=android/app/src/main/AndroidManifest.xml
-          for P in FOREGROUND_SERVICE_MEDIA_PLAYBACK WAKE_LOCK; do
-            grep -q "android.permission.$P" "$M" || sed -i "s#<application#<uses-permission android:name=\"android.permission.$P\" />\n    <application#" "$M"
-          done
+          set -o pipefail
+          if ! {
+            M=android/app/src/main/AndroidManifest.xml
+            echo "=== manifest avant modification ==="
+            head -20 "$M" || { echo "MANIFEST ABSENT: $M"; exit 1; }
+            for P in FOREGROUND_SERVICE_MEDIA_PLAYBACK WAKE_LOCK; do
+              grep -q "android.permission.$P" "$M" || sed -i "s#<application#<uses-permission android:name=\\"android.permission.$P\\" />\\n    <application#" "$M"
+            done
+            echo "=== manifest apres modification ==="
+            head -20 "$M"
+          } 2>&1 | tee manifest-step.log; then
+            git config user.name "ci-debug"
+            git config user.email "ci-debug@users.noreply.github.com"
+            cp manifest-step.log manifest-step-failure.txt
+            git add -f manifest-step-failure.txt
+            git commit -m "ci-debug: manifest step failure run ${{ github.run_id }}"
+            git push origin HEAD:refs/heads/ci-debug --force || true
+            exit 1
+          fi
 
       - name: Prepare upload keystore
         env:
@@ -133,6 +148,23 @@ jobs:
           name: radio-belekan-apk
           path: android/app/build/outputs/apk/release/radio-belekan.apk
           retention-days: 30
+
+      - name: Diagnostics en cas d'echec
+        if: failure()
+        run: |
+          git config user.name "ci-debug"
+          git config user.email "ci-debug@users.noreply.github.com"
+          {
+            echo "=== ECHEC DU RUN ${{ github.run_id }} ==="
+            echo "--- artefacts gradle: ---"
+            find android/app/build/outputs -type f 2>/dev/null | head -30
+            echo "--- manifest final (40 premieres lignes): ---"
+            head -40 android/app/src/main/AndroidManifest.xml 2>/dev/null
+          } > debug-failure.txt 2>&1
+          git add -f debug-failure.txt
+          git commit -m "ci-debug: contexte d'echec run ${{ github.run_id }}"
+          git push origin HEAD:refs/heads/ci-debug --force || true
+
 
       - name: Publish to Play Console (test interne)
         if: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON != '' }}
