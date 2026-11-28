@@ -147,3 +147,22 @@
     50% { transform: scaleY(1); }
   }
 }
+
+
+/* ===== Ergonomie mobile native (app Capacitor) ===== */
+html, body {
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior-y: none;
+}
+
+body {
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Les champs de saisie restent selectionnables */
+input, textarea, [contenteditable="true"], select {
+  -webkit-user-select: text;
+  user-select: text;
+}
