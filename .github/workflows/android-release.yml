@@ -74,6 +74,11 @@ jobs:
           if ! grep -q "android.permission.WAKE_LOCK" "$M"; then
             sed -i 's#<application#<uses-permission android:name="android.permission.WAKE_LOCK" /><application#' "$M"
           fi
+          for P in FOREGROUND_SERVICE POST_NOTIFICATIONS; do
+            if ! grep -q "android.permission.$P\"" "$M"; then
+              sed -i "s#<application#<uses-permission android:name=\"android.permission.$P\" /><application#" "$M"
+            fi
+          done
           echo "--- permissions presentes dans le manifest ---"
           grep -n "uses-permission" "$M" | head -10
 

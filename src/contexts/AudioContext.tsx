@@ -1,64 +1,7 @@
 import React, { createContext, useContext, useState, useRef, useCallback, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { Capacitor } from "@capacitor/core";
-import { BackgroundMode } from "@anuradev/capacitor-background-mode";
 import { toast } from "sonner";
-
-// Demande a l OS d exclure l app des optimisations batterie (Xiaomi/Huawei/Oppo)
-async function disablePowerOptimizations() {
-  if (!Capacitor.isNativePlatform()) return;
-  try {
-    await BackgroundMode.requestDisableBatteryOptimizations();
-  } catch (e) {
-    console.warn("Failed to disable battery optimizations", e);
-  }
-}
-
-// Active le service de lecture en arriere-plan (Android/iOS) pour que le flux continue quand l app est minimisee
-async function activateBackgroundMode(trackTitle: string) {
-  if (!Capacitor.isNativePlatform()) return;
-  if (!Capacitor.isPluginAvailable("BackgroundMode")) {
-    toast.error("Plugin arriere-plan ABSENT de cette build (build incomplète)");
-    return;
-  }
-  try {
-    const perm = await BackgroundMode.checkNotificationsPermission();
-    if (perm.notifications === "prompt") {
-      await BackgroundMode.requestNotificationsPermission();
-    }
-    await disablePowerOptimizations();
-    await BackgroundMode.enable({
-      title: "Radio Belekan de Kati",
-      text: trackTitle,
-      subText: "Radio Belekan de Kati",
-      bigText: true,
-      resume: true,
-      silent: true,
-      hidden: false,
-      channelName: "Lecture en cours",
-      channelDescription: "Notification de lecture de la radio en arriere-plan",
-      allowClose: true,
-      closeTitle: "Arreter",
-      showWhen: false,
-      visibility: "public",
-      disableWebViewOptimization: false,
-      allowMicrophoneInBackground: false,
-    });
-    toast.success("Service arriere-plan actif, vous pouvez minimiser l application");
-  } catch (e) {
-    console.warn("BackgroundMode enable failed", e);
-    toast.error("Erreur arriere-plan : " + String((e as Error)?.message ?? e));
-  }
-}
-
-async function deactivateBackgroundMode() {
-  if (!Capacitor.isNativePlatform()) return;
-  try {
-    await BackgroundMode.disable();
-  } catch (e) {
-    console.warn("BackgroundMode disable failed", e);
-  }
-}
+import { registerMediaHandlers, updateMediaMetadata, updatePlaybackState, updatePosition } from "@/lib/mediaSession";
 
 interface AudioState {
   isPlaying: boolean;
@@ -176,6 +119,29 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     };
     audio.addEventListener("error", onError);
 
+    // Etat reel de l'audio -> notification (et etat de l'app si pause depuis le rideau)
+    const onPlay = () => { updatePlaybackState("playing"); setState(s => ({ ...s, isPlaying: true })); };
+    const onPause = () => { updatePlaybackState("paused"); setState(s => ({ ...s, isPlaying: false })); };
+    audio.addEventListener("play", onPlay);
+    audio.addEventListener("pause", onPause);
+    let lastPos = 0;
+    audio.addEventListener("timeupdate", () => {
+      if (Math.abs(audio.currentTime - lastPos) >= 5) {
+        lastPos = audio.currentTime;
+        updatePosition(audio.currentTime, audio.duration);
+      }
+    });
+    registerMediaHandlers({
+      play: () => { audio.play().catch(() => {}); },
+      pause: () => audio.pause(),
+      stop: () => { audio.pause(); updatePlaybackState("none"); },
+      seekBy: (d) => {
+        if (!isFinite(audio.duration)) return;
+        audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + d));
+      },
+      seekTo: (t) => { if (isFinite(audio.duration)) audio.currentTime = t; },
+    });
+
     audio.addEventListener("timeupdate", onTimeUpdate);
     audio.addEventListener("loadedmetadata", onLoadedMetadata);
     audio.addEventListener("durationchange", onDurationChange);
@@ -183,6 +149,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     return () => {
       clearTimeout(reconnectTimer);
       audio.removeEventListener("error", onError);
+      audio.removeEventListener("play", onPlay);
+      audio.removeEventListener("pause", onPause);
       audio.removeEventListener("timeupdate", onTimeUpdate);
       audio.removeEventListener("loadedmetadata", onLoadedMetadata);
       audio.removeEventListener("durationchange", onDurationChange);
@@ -199,8 +167,8 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     const audio = audioRef.current;
     if (!audio) return;
     audio.src = state.streamUrl;
-    audio.play();
-    activateBackgroundMode("En direct");
+    audio.play().catch(() => {});
+    updateMediaMetadata("En direct");
     setState(s => ({ ...s, isPlaying: true, isLive: true, currentTime: 0, duration: 0, currentTrack: { title: "En Direct", url: s.streamUrl } }));
   }, [state.streamUrl]);
 
@@ -208,14 +176,13 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     const audio = audioRef.current;
     if (!audio) return;
     audio.src = track.url;
-    audio.play();
-    activateBackgroundMode(track.title);
+    audio.play().catch(() => {});
+    updateMediaMetadata(track.title, track.show);
     setState(s => ({ ...s, isPlaying: true, isLive: false, currentTime: 0, duration: 0, currentTrack: track }));
   }, []);
 
   const pause = useCallback(() => {
     audioRef.current?.pause();
-    deactivateBackgroundMode();
     setState(s => ({ ...s, isPlaying: false }));
   }, []);
 
@@ -223,8 +190,7 @@ export function AudioProvider({ children }: { children: React.ReactNode }) {
     if (state.isPlaying) {
       pause();
     } else if (state.currentTrack) {
-      audioRef.current?.play();
-      activateBackgroundMode(state.currentTrack.title);
+      audioRef.current?.play().catch(() => {});
       setState(s => ({ ...s, isPlaying: true }));
     } else {
       playLive();
