@@ -25,7 +25,7 @@ export function registerMediaHandlers(h: Handlers) {
 
 export function updateMediaMetadata(title: string, show?: string) {
   // URL publique absolue : dans la WebView Android, window.location.origin vaut https://localhost (injoignable)
-  const art = "https://radio-belekan.lovable.app/lovable-uploads/e2e3d978-e528-454a-82be-9218044d9cf0.png";
+  const art = "https://raw.githubusercontent.com/Mckenzie-knt/radio-belekan/main/src/assets/radio-logo.png";
   safe(MediaSession.setMetadata({
     title,
     artist: show || "Radio Belekan de Kati",
