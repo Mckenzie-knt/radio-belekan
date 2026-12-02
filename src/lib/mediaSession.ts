@@ -1,4 +1,4 @@
-import { MediaSession } from "@jofr/capacitor-media-session";
+import { MediaSession } from "@capgo/capacitor-media-session";
 
 // Session multimedia : notification Android (rideau, ecran verrouille, Bluetooth) + service de lecture en arriere-plan.
 // Sur le web, le plugin s'appuie sur navigator.mediaSession.
@@ -24,7 +24,8 @@ export function registerMediaHandlers(h: Handlers) {
 }
 
 export function updateMediaMetadata(title: string, show?: string) {
-  const art = `${window.location.origin}/lovable-uploads/e2e3d978-e528-454a-82be-9218044d9cf0.png`;
+  // URL publique absolue : dans la WebView Android, window.location.origin vaut https://localhost (injoignable)
+  const art = "https://radio-belekan.lovable.app/lovable-uploads/e2e3d978-e528-454a-82be-9218044d9cf0.png";
   safe(MediaSession.setMetadata({
     title,
     artist: show || "Radio Belekan de Kati",
