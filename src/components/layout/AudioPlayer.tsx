@@ -23,7 +23,7 @@ export default function AudioPlayer() {
     <motion.div
       initial={{ y: 100 }}
       animate={{ y: 0 }}
-      className="fixed bottom-0 left-0 right-0 z-50 bg-player text-player-foreground border-t border-border/20 backdrop-blur-xl"
+      className="fixed bottom-0 left-0 right-0 z-50 bg-player text-player-foreground border-t border-border/20 backdrop-blur-xl pb-[env(safe-area-inset-bottom)]"
     >
       {/* Progress bar on top of player */}
       {showProgress && (

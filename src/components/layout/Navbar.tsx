@@ -21,10 +21,10 @@ export default function Navbar() {
   const { user, profile, isAdmin, signOut } = useAuth();
 
   return (
-    <nav className="sticky top-0 z-40 bg-background/80 backdrop-blur-xl border-b border-border">
-      <div className="container mx-auto flex items-center justify-between px-4 h-16">
+    <nav className="sticky top-[env(safe-area-inset-top)] z-40 bg-background/80 backdrop-blur-xl border-b border-border">
+      <div className="container mx-auto flex items-center justify-between px-4 h-14 md:h-16">
         <Link to="/" className="flex items-center gap-2">
-          <img src={radioLogo} alt="Radio Belekandekati" className="h-10 w-10 rounded-full object-cover" />
+          <img src={radioLogo} alt="Radio Belekandekati" className="h-9 w-9 md:h-10 md:w-10 rounded-full object-cover" />
           <span className="font-display text-lg tracking-tight hidden sm:block">Belekandekati</span>
         </Link>
 

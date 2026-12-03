@@ -30,28 +30,27 @@ export default function Index() {
         <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-secondary/10 to-accent/10" />
         <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,hsl(var(--primary)/0.15),transparent_70%)]" />
 
-        <div className="container mx-auto px-4 py-20 md:py-32 relative text-secondary-foreground">
+        <div className="container mx-auto px-4 py-10 md:py-20 relative text-secondary-foreground">
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
             className="text-center max-w-3xl mx-auto">
-            
+
             <motion.img
 
               alt="Radio Belekandekati"
-              className="w-28 h-28 md:w-36 md:h-36 mx-auto mb-8 rounded-3xl shadow-2xl shadow-primary/30"
+              className="w-24 h-24 md:w-32 md:h-32 mx-auto mb-6 rounded-3xl shadow-2xl shadow-primary/30"
               initial={{ scale: 0.5, rotate: -10 }}
               animate={{ scale: 1, rotate: 0 }}
               transition={{ type: "spring", stiffness: 200, delay: 0.2 }} src="/lovable-uploads/e2e3d978-e528-454a-82be-9218044d9cf0.png" />
-            
 
             <h1 className="font-display text-4xl md:text-6xl lg:text-7xl tracking-tight mb-4">
               Radio{" "}
               <span className="text-primary">Belekan de kati</span>
             </h1>
 
-            <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-xl mx-auto">
+            <p className="text-lg md:text-xl text-muted-foreground mb-8 max-w-xl mx-auto">
               Votre radio, votre culture, votre musique. Écoutez en direct ou retrouvez vos émissions préférées en replay.
             </p>
 
@@ -59,8 +58,8 @@ export default function Index() {
               <Button
                 size="lg"
                 onClick={isPlaying && isLive ? togglePlay : playLive}
-                className="gap-3 text-lg px-8 py-6 rounded-full shadow-xl shadow-primary/30 hover:shadow-primary/50 transition-all">
-                
+                className="gap-3 text-lg px-8 py-5 rounded-full shadow-xl shadow-primary/30 hover:shadow-primary/50 transition-all">
+
                 {isPlaying && isLive ?
                 <>
                     <span className="w-3 h-3 rounded-full bg-primary-foreground live-pulse" />
@@ -77,8 +76,8 @@ export default function Index() {
                 <Button
                   size="lg"
                   variant="outline"
-                  className="gap-3 text-lg px-8 py-6 rounded-full w-full">
-                  
+                  className="gap-3 text-lg px-8 py-5 rounded-full w-full">
+
                   <Headphones className="h-5 w-5" />
                   Replay
                 </Button>
@@ -91,7 +90,7 @@ export default function Index() {
                   <Button
                     size="lg"
                     variant="outline"
-                    className="gap-3 text-lg px-8 py-6 rounded-full w-full">
+                    className="gap-3 text-lg px-8 py-5 rounded-full w-full">
                     <MessageCircle className="h-5 w-5" />
                     Dedicaces WhatsApp
                   </Button>
@@ -103,7 +102,7 @@ export default function Index() {
       </section>
 
       {/* Features */}
-      <section className="container mx-auto px-4 py-16">
+      <section className="container mx-auto px-4 py-10 md:py-12">
         <div className="grid md:grid-cols-3 gap-6">
           {[
           {
@@ -120,15 +119,14 @@ export default function Index() {
             icon: Users,
             title: "Communauté Active",
             desc: "Interagissez en direct avec les animateurs et les autres auditeurs."
-          }].
-          map((f, i) =>
+          }].map((f, i) =>
           <motion.div
             key={f.title}
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 + i * 0.15 }}
             className="bg-card rounded-2xl p-8 border border-border hover:border-primary/30 transition-colors group">
-            
+
               <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center mb-4 group-hover:bg-primary/20 transition-colors">
                 <f.icon className="h-6 w-6 text-primary" />
               </div>

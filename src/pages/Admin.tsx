@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
-import { Settings, Upload, Radio, MessageCircle, Trash2, Mail, Megaphone, Plus, Eye, EyeOff, ExternalLink } from "lucide-react";
+import { Settings, Upload, Radio, MessageCircle, Trash2, Mail, Megaphone, Plus, Eye, EyeOff, ExternalLink, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,6 +28,9 @@ interface SponsorRequest {
   message: string; budget: string | null; created_at: string;
 }
 
+// Cles radio_config affichees sur la page Contact (editables ici)
+const CONTACT_KEYS = ["contact_email", "contact_phone", "contact_address", "contact_hours", "whatsapp_number"];
+
 export default function Admin() {
   const { user, isAdmin, loading } = useAuth();
   const { setStreamUrl } = useAudio();
@@ -45,6 +48,7 @@ export default function Admin() {
   const [contactMessages, setContactMessages] = useState<ContactMessage[]>([]);
   const [sponsors, setSponsors] = useState<Sponsor[]>([]);
   const [sponsorRequests, setSponsorRequests] = useState<SponsorRequest[]>([]);
+  const [contactCfg, setContactCfg] = useState<Record<string, string>>({});
 
   // Sponsor form state
   const [spName, setSpName] = useState("");
@@ -84,6 +88,9 @@ export default function Admin() {
   useEffect(() => {
     if (!isAdmin) return;
     supabase.from("radio_config").select("value").eq("key", "stream_url").single().then(({ data }) => { if (data) setStreamUrlInput(data.value); });
+    supabase.from("radio_config").select("key, value").in("key", CONTACT_KEYS).then(({ data }) => {
+      if (data) { const m: Record<string, string> = {}; data.forEach(r => { m[r.key] = r.value; }); setContactCfg(m); }
+    });
     supabase.from("shows").select("id, name").order("name").then(({ data }) => { if (data) setShows(data); });
     supabase.from("contact_messages").select("*").order("created_at", { ascending: false }).then(({ data }) => { if (data) setContactMessages(data as ContactMessage[]); });
     supabase.from("sponsor_requests").select("*").order("created_at", { ascending: false }).then(({ data }) => { if (data) setSponsorRequests(data as SponsorRequest[]); });
@@ -98,6 +105,13 @@ export default function Admin() {
     const { error } = await supabase.from("radio_config").update({ value: streamUrlInput, updated_by: user.id }).eq("key", "stream_url");
     if (error) { toast({ title: "Erreur", description: error.message, variant: "destructive" }); }
     else { setStreamUrl(streamUrlInput); toast({ title: "URL du flux mise à jour !" }); }
+  };
+
+  const saveContactCfg = async () => {
+    const rows = CONTACT_KEYS.map(k => ({ key: k, value: contactCfg[k] ?? "", updated_by: user.id }));
+    const { error } = await supabase.from("radio_config").upsert(rows, { onConflict: "key" });
+    if (error) { toast({ title: "Erreur", description: error.message, variant: "destructive" }); }
+    else { toast({ title: "Page Contact mise à jour !" }); }
   };
 
   const createShow = async () => {
@@ -201,6 +215,7 @@ export default function Admin() {
       <Tabs defaultValue="stream" className="space-y-6">
         <TabsList className="bg-card border border-border flex-wrap h-auto">
           <TabsTrigger value="stream" className="gap-2"><Radio className="h-4 w-4" /> Flux</TabsTrigger>
+          <TabsTrigger value="contact" className="gap-2"><Phone className="h-4 w-4" /> Contact</TabsTrigger>
           <TabsTrigger value="shows" className="gap-2"><MessageCircle className="h-4 w-4" /> Émissions</TabsTrigger>
           <TabsTrigger value="episodes" className="gap-2"><Upload className="h-4 w-4" /> Épisodes</TabsTrigger>
           <TabsTrigger value="sponsors" className="gap-2"><Megaphone className="h-4 w-4" /> Sponsors</TabsTrigger>
@@ -215,6 +230,39 @@ export default function Admin() {
             <div className="space-y-4">
               <div><Label>URL du stream</Label><Input value={streamUrlInput} onChange={e => setStreamUrlInput(e.target.value)} placeholder="https://stream.zeno.fm/..." /></div>
               <Button onClick={saveStreamUrl} className="rounded-full">Sauvegarder</Button>
+            </div>
+          </div>
+        </TabsContent>
+
+        {/* Contact tab */}
+        <TabsContent value="contact">
+          <div className="bg-card border border-border rounded-2xl p-8 max-w-xl">
+            <h2 className="font-display text-xl mb-4">Page Contact</h2>
+            <p className="text-sm text-muted-foreground mb-4">
+              Ces informations sont affichées sur la page Contact. Le numéro WhatsApp sert aussi au bouton « Dédicaces » sur l'accueil.
+            </p>
+            <div className="space-y-4">
+              <div>
+                <Label>Email</Label>
+                <Input value={contactCfg.contact_email ?? ""} onChange={e => setContactCfg(p => ({ ...p, contact_email: e.target.value }))} placeholder="contact@radiobelekandekati.com" />
+              </div>
+              <div>
+                <Label>Téléphone</Label>
+                <Input value={contactCfg.contact_phone ?? ""} onChange={e => setContactCfg(p => ({ ...p, contact_phone: e.target.value }))} placeholder="+223 XX XX XX XX" />
+              </div>
+              <div>
+                <Label>Adresse</Label>
+                <Input value={contactCfg.contact_address ?? ""} onChange={e => setContactCfg(p => ({ ...p, contact_address: e.target.value }))} placeholder="Kati, Mali" />
+              </div>
+              <div>
+                <Label>Horaires (texte libre)</Label>
+                <Textarea rows={3} value={contactCfg.contact_hours ?? ""} onChange={e => setContactCfg(p => ({ ...p, contact_hours: e.target.value }))} placeholder="Lun-Ven, 8h-18h (GMT)" />
+              </div>
+              <div>
+                <Label>Numéro WhatsApp (format international, sans +)</Label>
+                <Input value={contactCfg.whatsapp_number ?? ""} onChange={e => setContactCfg(p => ({ ...p, whatsapp_number: e.target.value }))} placeholder="22370000000" />
+              </div>
+              <Button onClick={saveContactCfg} className="rounded-full">Sauvegarder</Button>
             </div>
           </div>
         </TabsContent>

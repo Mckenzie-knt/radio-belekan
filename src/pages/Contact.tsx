@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Mail, Phone, MapPin, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -6,6 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { motion } from "framer-motion";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+import { getRadioConfig } from "@/lib/radioConfig";
 import { z } from "zod";
 
 const contactSchema = z.object({
@@ -15,11 +16,30 @@ const contactSchema = z.object({
   message: z.string().trim().min(1, "Le message est requis").max(2000),
 });
 
+// Valeurs par defaut si rien n'est defini dans radio_config (modifiable depuis l'espace admin)
+const CONTACT_DEFAULTS: Record<string, string> = {
+  contact_email: "contact@radiobelekandekati.com",
+  contact_phone: "+223 XX XX XX XX",
+  contact_address: "Kati, Mali",
+  contact_hours: "Notre équipe est disponible du lundi au vendredi, de 8h à 18h (GMT). Nous répondons généralement sous 24 heures.",
+};
+
 export default function Contact() {
   const [form, setForm] = useState({ name: "", email: "", subject: "", message: "" });
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [cfg, setCfg] = useState<Record<string, string>>(CONTACT_DEFAULTS);
   const { toast } = useToast();
+
+  useEffect(() => {
+    getRadioConfig(Object.keys(CONTACT_DEFAULTS)).then((values) => {
+      const merged: Record<string, string> = { ...CONTACT_DEFAULTS };
+      for (const k of Object.keys(CONTACT_DEFAULTS)) {
+        if (values[k]) merged[k] = values[k];
+      }
+      setCfg(merged);
+    });
+  }, []);
 
   const handleChange = (field: string, value: string) => {
     setForm(prev => ({ ...prev, [field]: value }));
@@ -104,8 +124,8 @@ export default function Contact() {
               <Mail className="h-5 w-5 text-primary mt-0.5" />
               <div>
                 <p className="font-medium">Email</p>
-                <a href="mailto:contact@radiobelekandekati.com" className="text-sm text-muted-foreground hover:text-primary transition-colors">
-                  contact@radiobelekandekati.com
+                <a href={`mailto:${cfg.contact_email}`} className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                  {cfg.contact_email}
                 </a>
               </div>
             </div>
@@ -113,24 +133,23 @@ export default function Contact() {
               <Phone className="h-5 w-5 text-primary mt-0.5" />
               <div>
                 <p className="font-medium">Téléphone</p>
-                <p className="text-sm text-muted-foreground">+223 XX XX XX XX</p>
+                <a href={`tel:${cfg.contact_phone.replace(/[^0-9+]/g, "")}`} className="text-sm text-muted-foreground hover:text-primary transition-colors">
+                  {cfg.contact_phone}
+                </a>
               </div>
             </div>
             <div className="flex items-start gap-3">
               <MapPin className="h-5 w-5 text-primary mt-0.5" />
               <div>
                 <p className="font-medium">Adresse</p>
-                <p className="text-sm text-muted-foreground">Bamako, Mali</p>
+                <p className="text-sm text-muted-foreground">{cfg.contact_address}</p>
               </div>
             </div>
           </div>
 
           <div className="bg-card border border-border rounded-2xl p-8">
             <h2 className="font-display text-xl mb-3">Horaires</h2>
-            <p className="text-sm text-muted-foreground">
-              Notre équipe est disponible du lundi au vendredi, de 8h à 18h (GMT).
-              Nous répondons généralement sous 24 heures.
-            </p>
+            <p className="text-sm text-muted-foreground whitespace-pre-wrap">{cfg.contact_hours}</p>
           </div>
         </motion.div>
       </div>
