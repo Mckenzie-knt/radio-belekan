@@ -68,14 +68,21 @@ export default function Navbar() {
         </Button>
       </div>
 
-      {/* Mobile menu */}
+      {/* Mobile menu : overlay sous la navbar (ne pousse pas le contenu) */}
       <AnimatePresence>
         {open && (
+          <div
+            aria-hidden
+            className="absolute inset-x-0 top-full h-[calc(100dvh-6rem)] z-30 md:hidden"
+            onClick={() => setOpen(false)}
+          />
+        )}
+        {open && (
           <motion.div
-            initial={{ height: 0, opacity: 0 }}
-            animate={{ height: "auto", opacity: 1 }}
-            exit={{ height: 0, opacity: 0 }}
-            className="md:hidden border-b border-border overflow-hidden"
+            initial={{ opacity: 0, y: -8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            className="absolute inset-x-0 top-full z-40 md:hidden bg-background/95 backdrop-blur-xl border-b border-border shadow-lg max-h-[calc(100dvh-6rem)] overflow-y-auto"
           >
             <div className="flex flex-col p-4 gap-2">
               {links.map(l => (
